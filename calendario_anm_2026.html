@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendário 2026 · ANM</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #F4F6F9;
+    color: #1a1a1a;
+    min-height: 100vh;
+    padding: 2rem 1.5rem;
+  }
+
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 2px solid #1B3A5C;
+  }
+
+  .page-header-left { display: flex; align-items: center; gap: 16px; }
+
+  .anm-logo {
+    background: #1B3A5C;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 8px 14px;
+    border-radius: 6px;
+  }
+
+  .page-title h1 { font-size: 22px; font-weight: 600; color: #1B3A5C; }
+  .page-title p { font-size: 13px; color: #666; margin-top: 2px; }
+
+  .controls { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+
+  .nav-btns { display: flex; gap: 8px; }
+  .nav-btn {
+    background: #fff;
+    border: 1px solid #dde1e8;
+    border-radius: 6px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #1B3A5C;
+    font-weight: 500;
+    transition: background 0.15s;
+  }
+  .nav-btn:hover { background: #eef2f7; }
+  .nav-btn.active { background: #1B3A5C; color: #fff; border-color: #1B3A5C; }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #555; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+  /* GRID VIEW */
+  .months-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+
+  @media (max-width: 720px) {
+    .months-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 480px) {
+    .months-grid { grid-template-columns: 1fr; }
+  }
+
+  .month-card {
+    background: #fff;
+    border: 1px solid #dde1e8;
+    border-radius: 12px;
+    padding: 1rem;
+  }
+
+  .month-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #1B3A5C;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .days-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+  }
+
+  .day-label {
+    font-size: 9px;
+    color: #aaa;
+    text-align: center;
+    padding: 2px 0;
+    font-weight: 600;
+  }
+
+  .day {
+    font-size: 10px;
+    text-align: center;
+    padding: 3px 1px;
+    border-radius: 5px;
+    color: #888;
+    min-height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .day.empty { visibility: hidden; }
+
+  .day.has-event {
+    color: #fff;
+    cursor: pointer;
+    font-weight: 700;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .day.has-event:hover { opacity: 0.82; transform: scale(1.1); }
+
+  .events-list {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .event-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid #eee;
+    background: #fafafa;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .event-chip:hover { background: #f0f4f9; border-color: #c5cfe0; }
+
+  .event-date-badge {
+    color: #fff;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    min-width: 26px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .event-name { font-size: 11px; color: #222; line-height: 1.3; }
+  .event-sigla { font-size: 10px; color: #999; }
+
+  /* LIST VIEW */
+  #view-list { display: none; }
+  .list-month-group { margin-bottom: 1.25rem; }
+  .list-month-header {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1B3A5C;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 6px 0;
+    border-bottom: 1.5px solid #1B3A5C22;
+    margin-bottom: 8px;
+  }
+  .list-event {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid #eee;
+    background: #fff;
+    margin-bottom: 6px;
+    transition: background 0.12s;
+  }
+  .list-event:hover { background: #f0f4f9; }
+  .list-date-badge {
+    color: #fff;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    min-width: 34px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .list-event-name { font-size: 13px; color: #222; font-weight: 500; }
+  .list-event-sigla { font-size: 11px; color: #999; }
+  .list-arrow { color: #bbb; margin-left: auto; font-size: 16px; }
+
+  /* MODAL */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: #fff;
+    border-radius: 14px;
+    padding: 1.5rem;
+    max-width: 420px;
+    width: 100%;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+    position: relative;
+  }
+
+  .modal-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; }
+
+  .modal-sigla {
+    display: inline-block;
+    color: #fff;
+    border-radius: 6px;
+    padding: 3px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  .modal-title { font-size: 16px; font-weight: 600; color: #1a1a1a; line-height: 1.4; }
+
+  .modal-close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #aaa;
+    font-size: 20px;
+    line-height: 1;
+    padding: 4px;
+    border-radius: 6px;
+    margin-left: 8px;
+    flex-shrink: 0;
+  }
+  .modal-close:hover { background: #f0f0f0; color: #333; }
+
+  .modal-date {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .modal-desc {
+    font-size: 14px;
+    color: #444;
+    line-height: 1.65;
+    margin-bottom: 1rem;
+  }
+
+  .modal-divider { border: none; border-top: 1px solid #eee; margin: 0.75rem 0; }
+
+  .modal-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #888;
+  }
+
+  .modal-footer a {
+    color: #1B3A5C;
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .modal-footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="page-header-left">
+    <div class="anm-logo">ANM</div>
+    <div class="page-title">
+      <h1>Calendário 2026</h1>
+      <p>Monitoramento para o gestor</p>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="nav-btns">
+      <button class="nav-btn active" id="btn-grid" onclick="setView('grid')">&#9783; Grade</button>
+      <button class="nav-btn" id="btn-list" onclick="setView('list')">&#9776; Lista</button>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+</div>
+
+<div id="view-grid">
+  <div class="months-grid" id="months-container"></div>
+</div>
+
+<div id="view-list">
+  <div id="list-container"></div>
+</div>
+
+<div class="overlay" id="overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-top">
+      <div>
+        <div class="modal-sigla" id="m-sigla"></div>
+        <div class="modal-title" id="m-title"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()" aria-label="Fechar">&times;</button>
+    </div>
+    <div class="modal-date">&#128197; <span id="m-date"></span></div>
+    <div class="modal-desc" id="m-desc"></div>
+    <hr class="modal-divider">
+    <div class="modal-footer">
+      &#9993;
+      <a href="mailto:maria.monteiro@anm.gov.br">maria.monteiro@anm.gov.br</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DAYS_LABEL = ['D','S','T','Q','Q','S','S'];
+
+const GROUPS = {
+  AR:  { label: 'Agenda Regulatória',                        color: '#1B3A5C' },
+  PEI: { label: 'Plano Estratégico / Portfólio / Integridade', color: '#2980B9' },
+  RG:  { label: 'Relatório de Gestão',                       color: '#16A085' },
+  ARR: { label: 'Monitoramento ARR',                         color: '#8E44AD' },
+  ADI: { label: 'Avaliação de Desempenho',                   color: '#E67E22' },
+  PL:  { label: 'Projetos de Lei',                           color: '#C0392B' },
+  PE:  { label: 'Plano de Entrega',                          color: '#27AE60' },
+};
+
+const events = [
+  { month:0,  day:13, sigla:'AR',  name:'Agenda Regulatória',                                             desc:'Entrega e monitoramento da Agenda Regulatória da ANM para o período vigente.' },
+  { month:0,  day:15, sigla:'PEI', name:'Plano Estratégico / Portfólio / Plano de Integridade / ADI',    desc:'Entrega do Plano Estratégico Institucional, Portfólio, Plano de Integridade e Avaliação de Desempenho Institucional.' },
+  { month:1,  day:20, sigla:'RG',  name:'Relatório de Gestão',                                            desc:'Entrega do Relatório de Gestão anual da ANM.' },
+  { month:2,  day:15, sigla:'ARR', name:'Monitoramento Agenda de ARR',                                    desc:'Monitoramento da Agenda de Regulação e Revisão (ARR).' },
+  { month:3,  day:13, sigla:'AR',  name:'Agenda Regulatória',                                             desc:'Entrega e monitoramento da Agenda Regulatória da ANM para o período vigente.' },
+  { month:3,  day:15, sigla:'ADI', name:'Avaliação de Desempenho Institucional',                          desc:'Entrega da Avaliação de Desempenho Institucional do período.' },
+  { month:5,  day:18, sigla:'PL',  name:'Monitoramento Projetos de Lei',                                  desc:'Monitoramento dos Projetos de Lei de interesse da ANM.' },
+  { month:6,  day:13, sigla:'AR',  name:'Agenda Regulatória',                                             desc:'Entrega e monitoramento da Agenda Regulatória da ANM para o período vigente.' },
+  { month:6,  day:15, sigla:'PEI', name:'Plano Estratégico / Portfólio / Plano de Integridade / ADI',    desc:'Entrega do Plano Estratégico Institucional, Portfólio, Plano de Integridade e Avaliação de Desempenho Institucional.' },
+  { month:6,  day:31, sigla:'PE',  name:'Plano de Entrega',                                               desc:'Entrega do Plano de Entrega institucional.' },
+  { month:8,  day:15, sigla:'ARR', name:'Monitoramento Agenda de ARR',                                    desc:'Monitoramento da Agenda de Regulação e Revisão (ARR).' },
+  { month:9,  day:13, sigla:'AR',  name:'Agenda Regulatória',                                             desc:'Entrega e monitoramento da Agenda Regulatória da ANM para o período vigente.' },
+  { month:9,  day:15, sigla:'ADI', name:'Avaliação de Desempenho Institucional',                          desc:'Entrega da Avaliação de Desempenho Institucional do período.' },
+  { month:10, day:18, sigla:'PL',  name:'Monitoramento Projetos de Lei',                                  desc:'Monitoramento dos Projetos de Lei de interesse da ANM.' },
+];
+
+function color(sigla) { return (GROUPS[sigla] || {}).color || '#1B3A5C'; }
+
+function openEvent(idx) {
+  const ev = events[idx];
+  const c = color(ev.sigla);
+  document.getElementById('m-sigla').textContent = ev.sigla;
+  document.getElementById('m-sigla').style.background = c;
+  document.getElementById('m-title').textContent = ev.name;
+  document.getElementById('m-date').textContent = ev.day + ' de ' + MONTHS[ev.month] + ' de 2026';
+  document.getElementById('m-desc').textContent = ev.desc;
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('overlay'))
+    document.getElementById('overlay').classList.remove('open');
+}
+
+function renderLegend() {
+  const used = [...new Set(events.map(e => e.sigla))];
+  document.getElementById('legend').innerHTML = used.map(s =>
+    '<div class="legend-item"><div class="legend-dot" style="background:' + color(s) + '"></div>' + (GROUPS[s] ? GROUPS[s].label : s) + '</div>'
+  ).join('');
+}
+
+function renderGrid() {
+  const container = document.getElementById('months-container');
+  container.innerHTML = '';
+  for (let m = 0; m < 12; m++) {
+    const firstDay = new Date(2026, m, 1).getDay();
+    const daysInMonth = new Date(2026, m+1, 0).getDate();
+    const monthEvs = events.map((e,i) => Object.assign({}, e, {idx:i})).filter(e => e.month === m);
+    const dayMap = {};
+    monthEvs.forEach(e => { if (!dayMap[e.day]) dayMap[e.day] = e; });
+
+    let html = '<div class="month-card"><div class="month-title">' + MONTHS[m] + '</div><div class="days-grid">';
+    DAYS_LABEL.forEach(d => { html += '<div class="day-label">' + d + '</div>'; });
+    for (let i = 0; i < firstDay; i++) html += '<div class="day empty"></div>';
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ev = dayMap[d];
+      if (ev) {
+        html += '<div class="day has-event" style="background:' + color(ev.sigla) + '" onclick="openEvent(' + ev.idx + ')" title="' + ev.name + '">' + d + '</div>';
+      } else {
+        html += '<div class="day">' + d + '</div>';
+      }
+    }
+    html += '</div>';
+    if (monthEvs.length > 0) {
+      html += '<div class="events-list">';
+      monthEvs.forEach(ev => {
+        html += '<div class="event-chip" onclick="openEvent(' + ev.idx + ')">'
+          + '<span class="event-date-badge" style="background:' + color(ev.sigla) + '">' + ev.day + '</span>'
+          + '<div><div class="event-name">' + ev.name + '</div><div class="event-sigla">' + ev.sigla + '</div></div>'
+          + '</div>';
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+    container.innerHTML += html;
+  }
+}
+
+function renderList() {
+  const sorted = events.map((e,i) => Object.assign({}, e, {idx:i}))
+    .sort((a,b) => a.month !== b.month ? a.month - b.month : a.day - b.day);
+
+  const byMonth = {};
+  sorted.forEach(ev => {
+    if (!byMonth[ev.month]) byMonth[ev.month] = [];
+    byMonth[ev.month].push(ev);
+  });
+
+  let html = '';
+  Object.keys(byMonth).forEach(m => {
+    html += '<div class="list-month-group"><div class="list-month-header">' + MONTHS[m] + '</div>';
+    byMonth[m].forEach(ev => {
+      html += '<div class="list-event" onclick="openEvent(' + ev.idx + ')">'
+        + '<span class="list-date-badge" style="background:' + color(ev.sigla) + '">' + ev.day + '</span>'
+        + '<div><div class="list-event-name">' + ev.name + '</div><div class="list-event-sigla">' + ev.sigla + '</div></div>'
+        + '<span class="list-arrow">&#8250;</span>'
+        + '</div>';
+    });
+    html += '</div>';
+  });
+  document.getElementById('list-container').innerHTML = html;
+}
+
+function setView(v) {
+  document.getElementById('view-grid').style.display = v === 'grid' ? '' : 'none';
+  document.getElementById('view-list').style.display = v === 'list' ? '' : 'none';
+  document.getElementById('btn-grid').classList.toggle('active', v === 'grid');
+  document.getElementById('btn-list').classList.toggle('active', v === 'list');
+}
+
+renderLegend();
+renderGrid();
+renderList();
+</script>
+</body>
+</html>
